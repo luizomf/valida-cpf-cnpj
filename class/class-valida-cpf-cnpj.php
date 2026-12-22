@@ -7,14 +7,26 @@
  * $formatado = $cpf_cnpj->formata(); // 71.569.042/0001-96
  * $valida    = $cpf_cnpj->valida(); // True -> Válido
  *
+ * Aceita também o CNPJ alfanumérico, em uso desde julho de 2026:
+ * $cpf_cnpj  = new ValidaCPFCNPJ('12ABC34501DE35');
+ * $formatado = $cpf_cnpj->formata(); // 12.ABC.345/01DE-35
+ *
  * @package  valida-cpf-cnpj
  * @author   Luiz Otávio Miranda <contato@tutsup.com>
- * @version  v1.3
+ * @version  v1.4
  * @access   public
  * @see      http://www.tutsup.com/
  */
 class ValidaCPFCNPJ
 {
+	/**
+	 * CPF ou CNPJ sem pontuação
+	 *
+	 * @access public
+	 * @var string
+	 */
+	public $valor;
+
 	/**
 	 * Configura o valor (Construtor)
 	 *
@@ -23,11 +35,19 @@ class ValidaCPFCNPJ
 	 * @param string $valor - O CPF ou CNPJ
 	 */
 	function __construct ( $valor = null ) {
-		// Deixa apenas números no valor
-		$this->valor = preg_replace( '/[^0-9]/', '', $valor );
-
 		// Garante que o valor é uma string
-		$this->valor = (string)$this->valor;
+		$valor = (string)$valor;
+
+		// CNPJ alfanumérico, com ou sem pontuação: as letras fazem parte do número
+		// Ex.: 12.ABC.345/01DE-35 = 12ABC34501DE35
+		$cnpj = '/(?<![0-9A-Z])[0-9A-Z]{2}\.?[0-9A-Z]{3}\.?[0-9A-Z]{3}\/?[0-9A-Z]{4}-?[0-9A-Z]{2}(?![0-9A-Z])/i';
+
+		if ( preg_match( $cnpj, $valor, $encontrado ) && preg_match( '/[A-Z]/i', $encontrado[0] ) ) {
+			$this->valor = strtoupper( preg_replace( '/[^0-9A-Z]/i', '', $encontrado[0] ) );
+		} else {
+			// Nos demais casos, deixa apenas números no valor
+			$this->valor = preg_replace( '/[^0-9]/', '', $valor );
+		}
 	}
 
 	/**
@@ -69,8 +89,12 @@ class ValidaCPFCNPJ
 		// x10   x9   x8   x7   x6   x5   x4   x3  x2
 		//   0 + 18 + 40 + 28 + 36 + 10 + 32 + 24 + 8 = 196
 		for ( $i = 0; $i < strlen( $digitos ); $i++  ) {
+			// O valor de cada caractere é seu código ASCII menos 48 (regra da Receita
+			// Federal para o CNPJ alfanumérico): "0" a "9" valem 0 a 9, "A" vale 17
+			$valor_digito = ord( $digitos[$i] ) - 48;
+
 			// Preenche a soma com o dígito vezes a posição
-			$soma_digitos = $soma_digitos + ( $digitos[$i] * $posicoes );
+			$soma_digitos = $soma_digitos + ( $valor_digito * $posicoes );
 
 			// Subtrai 1 da posição
 			$posicoes--;
@@ -147,7 +171,7 @@ class ValidaCPFCNPJ
 		// O valor original
 		$cnpj_original = $this->valor;
 
-		// Captura os primeiros 12 números do CNPJ
+		// Captura os primeiros 12 caracteres do CNPJ (números ou letras)
 		$primeiros_numeros_cnpj = substr( $this->valor, 0, 12 );
 
 		// Faz o primeiro cálculo
@@ -237,7 +261,8 @@ class ValidaCPFCNPJ
 	{
 		// cpf
 		for($i=0; $i<10; $i++) {
-			if (str_repeat($i, $multiplos) == $this->valor) {
+			// === porque, com ==, um CNPJ como 0E123456789012 seria igual a zero
+			if (str_repeat($i, $multiplos) === $this->valor) {
 				return false;
 			}
 		}

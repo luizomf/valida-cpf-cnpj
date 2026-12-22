@@ -45,6 +45,32 @@ if ( $cpf_cnpj->valida() ) {
 ?>
 ```
 
+## CNPJ alfanumérico
+
+Desde julho de 2026, novos CNPJs podem ter letras nas 12 primeiras posições. A
+classe valida e formata os dois formatos, sem mudar nada no seu código:
+
+```php
+<?php
+$cpf_cnpj = new ValidaCPFCNPJ('12ABC34501DE35');
+
+echo $cpf_cnpj->formata(); // 12.ABC.345/01DE-35
+?>
+```
+
+Letras minúsculas são aceitas e viram maiúsculas. O cálculo segue a
+[Receita Federal](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf)
+(pergunta 14).
+
+Se o seu sistema guarda o CNPJ em um campo numérico ou remove as letras antes
+de chamar a classe, isso também precisa mudar.
+
+## Testes
+
+```sh
+php tests/testes.php
+```
+
 Simples assim!
 
 
